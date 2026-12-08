@@ -1,0 +1,104 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lcc",
+  "main": "src/index.ts",
+  "account_id": "definido-na-implantacao",
+  "compatibility_date": "2026-10-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "lcc.exemplo.dev", "custom_domain": true }],
+  "keep_names": true,
+  "minify": false,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": true, "head_sampling_rate": 1 }
+  },
+  "limits": { "cpu_ms": 300000 },
+
+  // Workers AI (Clef, Clairic, GLM) e AI Gateway "voither" (Gemini no Vertex AI, BYOK).
+  "ai": { "binding": "AI" },
+
+  // Bindings do clinical-terminology-sync e do linguistic-reference, com os mesmos nomes.
+  "d1_databases": [
+    {
+      "binding": "TERMINOLOGY",
+      "database_name": "clinical-terminology",
+      "database_id": "dae7213d-533a-406f-ad93-bd7233ea2144",
+      "migrations_dir": "migrations/clinical-terminology",
+      "migrations_table": "lcc_migrations"
+    },
+    {
+      "binding": "CLINICAL",
+      "database_name": "clinical-terminology",
+      "database_id": "dae7213d-533a-406f-ad93-bd7233ea2144"
+    },
+    {
+      "binding": "DB",
+      "database_name": "linguistic-reference",
+      "database_id": "8c1b8128-f4c5-459e-b76c-e0b87ad0521e"
+    }
+  ],
+  "r2_buckets": [{ "binding": "SOURCES", "bucket_name": "clinical-terminology-sources" }],
+  "workflows": [
+    {
+      "binding": "TERMINOLOGY_SYNC",
+      "name": "clinical-terminology-sync",
+      "class_name": "TerminologySyncWorkflow",
+      "script_name": "clinical-terminology-sync"
+    },
+    { "binding": "INGEST", "name": "lcc-ingest", "class_name": "LccIngestWorkflow" }
+  ],
+  "services": [
+    { "binding": "CTS", "service": "clinical-terminology-sync" },
+    { "binding": "LR", "service": "linguistic-reference", "entrypoint": "LinguisticReferenceRPC" }
+  ],
+
+  // Memória por paciente (profile = patientId).
+  "agent_memory": [{ "binding": "MEMORY", "namespace": "lcc" }],
+
+
+  "durable_objects": {
+    "bindings": [
+      { "name": "LccAgent", "class_name": "LccAgent" },
+      { "name": "CidAgent", "class_name": "CidAgent" },
+      { "name": "MedicamentoAgent", "class_name": "MedicamentoAgent" },
+      { "name": "PrincipioAtivoAgent", "class_name": "PrincipioAtivoAgent" },
+      { "name": "PosologiaAgent", "class_name": "PosologiaAgent" },
+      { "name": "InteracaoAgent", "class_name": "InteracaoAgent" },
+      { "name": "NormaAgent", "class_name": "NormaAgent" },
+      { "name": "ProtocoloAgent", "class_name": "ProtocoloAgent" },
+      { "name": "LinguisticAgent", "class_name": "LinguisticAgent" }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "LccAgent",
+        "CidAgent",
+        "MedicamentoAgent",
+        "PrincipioAtivoAgent",
+        "PosologiaAgent",
+        "InteracaoAgent",
+        "NormaAgent",
+        "ProtocoloAgent",
+        "LinguisticAgent"
+      ]
+    }
+  ],
+
+  "vars": {
+    "ENVIRONMENT": "production",
+    "MCP_ENABLED": "true",
+    "R2_PREFIX": "linguistic-reference/v1/",
+    "LCC_PREFIX": "lcc/",
+    "VERTEX_PROJECT_ID": "gen-lang-client-0826796855",
+    "GEMINI_GATEWAY": "voither",
+    "GEMINI_MODEL": "gemini-4-argon",
+    "GEMINI_FAST_MODEL": "gemini-3.8-flash",
+    "FALLBACK_MODEL": "@cf/zai-org/glm-5.3"
+  }
+}

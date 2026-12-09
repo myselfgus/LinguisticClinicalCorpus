@@ -1,5 +1,15 @@
 <p align="center">
-  <img src="docs/marca/plataforma.svg" alt="Plataforma" width="420">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/marca/voither-fina-escuro.svg">
+    <img src="docs/marca/voither-fina.svg" alt="Voither" width="240">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/marca/modulos-escuro.svg">
+    <img src="docs/marca/modulos.svg" alt="Módulos da Voither: Praticien, Utente, Kalender, Ambiance, Sema, Apotheca, Ward e Polypress" width="420">
+  </picture>
 </p>
 
 <h1 align="center">LCC · Linguistic Clinical Corpus</h1>
@@ -26,6 +36,7 @@ Quatro princípios sustentam o desenho:
 
 ## Sumário
 
+- [Na Voither](#na-voither)
 - [O que dá para conferir](#o-que-dá-para-conferir)
 - [O envelope de veredito](#o-envelope-de-veredito)
 - [Arquitetura](#arquitetura)
@@ -42,10 +53,53 @@ Quatro princípios sustentam o desenho:
 - [Pontos de acesso](#pontos-de-acesso)
 - [Ligações com a plataforma](#ligações-com-a-plataforma)
 - [Segurança e privacidade](#segurança-e-privacidade)
+- [Recursos e dados](#recursos-e-dados)
 - [Tecnologia](#tecnologia)
+- [Comandos](#comandos)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Testes](#testes)
+- [Sobre esta cópia pública](#sobre-esta-cópia-pública)
 - [Autoria](#autoria)
+
+## Na Voither
+
+A **Voither** é a plataforma. Cada módulo dela tem um nome, um ícone e uma cor. Este repositório (Worker `lcc`) é infraestrutura comum aos módulos.
+
+| | Módulo | Papel | Cor | Código público |
+|---|---|---|---|---|
+| <img src="docs/marca/praticien.svg" alt="" height="22"> | Voither Praticien | médico | esmeralda `#00764F` | [StagePraticien](https://github.com/myselfgus/StagePraticien) |
+| <img src="docs/marca/utente.svg" alt="" height="22"> | Voither Utente | paciente | safira `#3A58C3` | [WorkerPatientAgent](https://github.com/myselfgus/WorkerPatientAgent) |
+| <img src="docs/marca/kalender.svg" alt="" height="22"> | Voither Kalender | agenda | água-marinha `#008399` | [StageSchedular](https://github.com/myselfgus/StageSchedular) |
+| <img src="docs/marca/ambiance.svg" alt="" height="22"> | Voither Ambiance | consulta | rubi `#AF283D` | [StageAmbiance](https://github.com/myselfgus/StageAmbiance), [WorkerScribeMeetings](https://github.com/myselfgus/WorkerScribeMeetings) |
+| <img src="docs/marca/sema.svg" alt="" height="22"> | Voither Sema | linguagem | ametista `#7945AB` | [StageSemiolex](https://github.com/myselfgus/StageSemiolex) |
+| <img src="docs/marca/apotheca.svg" alt="" height="22"> | Voither Apotheca | prescrição | topázio `#AB7306` | [apotheca](https://github.com/myselfgus/apotheca) |
+| <img src="docs/marca/ward.svg" alt="" height="22"> | Voither Ward | gestão | cornalina `#B64E10` | — |
+| <img src="docs/marca/polypress.svg" alt="" height="22"> | Voither Polypress | mídia | turmalina `#A8347F` | [WorkerMultimodalMedia](https://github.com/myselfgus/WorkerMultimodalMedia) |
+
+Infraestrutura comum aos módulos: [WorkerDevelopWorker](https://github.com/myselfgus/WorkerDevelopWorker), [UsersAccessEntrance](https://github.com/myselfgus/UsersAccessEntrance), [TrainingNewTrainees](https://github.com/myselfgus/TrainingNewTrainees), [LinguisticClinicalCorpus](https://github.com/myselfgus/LinguisticClinicalCorpus), [StageRTT](https://github.com/myselfgus/StageRTT), [StageMCP](https://github.com/myselfgus/StageMCP).
+
+### Com quem este serviço conversa
+
+```mermaid
+flowchart LR
+  n_lcc(["LCC<br/>lcc"])
+  n_clinical_terminology_sync["clinical-terminology-sync"]
+  n_linguistic_reference["linguistic-reference"]
+  n_dr_doctor["Voither Praticien<br/>dr-doctor"]:::praticien
+  n_wsk["PatientAgent<br/>wsk"]:::utente
+  n_wsm["WSM<br/>wsm"]:::ambiance
+  n_lcc -->|"fetch"| n_clinical_terminology_sync
+  n_lcc -->|"LinguisticReferenceRPC"| n_linguistic_reference
+  n_dr_doctor -->|"LccRPC"| n_lcc
+  n_wsk -->|"LccRPC"| n_lcc
+  n_wsm -->|"LccRPC"| n_lcc
+  classDef praticien stroke:#00764F,stroke-width:2px
+  classDef utente stroke:#3A58C3,stroke-width:2px
+  classDef ambiance stroke:#AF283D,stroke-width:2px
+  style n_lcc stroke-width:4px
+```
+
+As setas vêm das ligações de serviço declaradas no `wrangler.jsonc` deste repositório e dos outros repositórios públicos da Voither. O rótulo da seta é o ponto de entrada chamado (`fetch` quando a chamada é HTTP).
 
 ## O que dá para conferir
 
@@ -444,6 +498,51 @@ Entrada por service binding (`entrypoint: "LccRPC"`). Oferece os mesmos domínio
 - **Dado de paciente só na memória por paciente**, e só quando quem chama informa o paciente. As bases de referência não têm dado de paciente.
 - **Saída JSON** com `no-store` e `nosniff`.
 
+## Recursos e dados
+
+Onde este Worker guarda dados e o que ele usa da Cloudflare, lido do `wrangler.jsonc`.
+
+```mermaid
+flowchart LR
+  W(["Worker<br/>lcc"])
+  W --- r1[("D1<br/>clinical-terminology")]
+  W --- r2[("D1<br/>linguistic-reference")]
+  W --- r3[("R2<br/>clinical-terminology-sources")]
+  W --- r4{{"Durable Object<br/>LccAgent"}}
+  W --- r5{{"Durable Object<br/>CidAgent"}}
+  W --- r6{{"Durable Object<br/>MedicamentoAgent"}}
+  W --- r7{{"Durable Object<br/>PrincipioAtivoAgent"}}
+  W --- r8{{"Durable Object<br/>PosologiaAgent"}}
+  W --- r9{{"Durable Object<br/>InteracaoAgent"}}
+  W --- r10{{"Durable Object<br/>NormaAgent"}}
+  W --- r11{{"Durable Object<br/>ProtocoloAgent"}}
+  W --- r12{{"Durable Object<br/>LinguisticAgent"}}
+  W --- r13[/"Workflow<br/>clinical-terminology-sync"/]
+  W --- r14[/"Workflow<br/>lcc-ingest"/]
+  W --- r15["Workers AI"]
+  W --- r16["Agent Memory"]
+```
+
+| Recurso | Nome | Binding |
+|---|---|---|
+| D1 | `clinical-terminology` | `TERMINOLOGY` |
+| D1 | `clinical-terminology` | `CLINICAL` |
+| D1 | `linguistic-reference` | `DB` |
+| R2 | `clinical-terminology-sources` | `SOURCES` |
+| Durable Object | `LccAgent` | `LccAgent` |
+| Durable Object | `CidAgent` | `CidAgent` |
+| Durable Object | `MedicamentoAgent` | `MedicamentoAgent` |
+| Durable Object | `PrincipioAtivoAgent` | `PrincipioAtivoAgent` |
+| Durable Object | `PosologiaAgent` | `PosologiaAgent` |
+| Durable Object | `InteracaoAgent` | `InteracaoAgent` |
+| Durable Object | `NormaAgent` | `NormaAgent` |
+| Durable Object | `ProtocoloAgent` | `ProtocoloAgent` |
+| Durable Object | `LinguisticAgent` | `LinguisticAgent` |
+| Workflow | `clinical-terminology-sync` | `TERMINOLOGY_SYNC` |
+| Workflow | `lcc-ingest` | `INGEST` |
+| Workers AI | — | — |
+| Agent Memory | — | — |
+
 ## Tecnologia
 
 | Camada | Uso |
@@ -458,6 +557,18 @@ Entrada por service binding (`entrypoint: "LccRPC"`). Oferece os mesmos domínio
 | Workers AI | decisão de rota, extração tipada e modelo reserva |
 | AI SDK e zod | saída estruturada validada |
 | unpdf | texto dos PDFs oficiais |
+
+## Comandos
+
+| Comando | O que roda |
+|---|---|
+| `npm run dev` | `wrangler dev` |
+| `npm run check` | `tsc --noEmit` |
+| `npm run test` | `vitest run` |
+| `npm run types` | `wrangler types` |
+| `npm run deploy` | `wrangler deploy` |
+
+Nesta cópia, os endereços e identificadores do `wrangler.jsonc` são exemplos. Para publicar, é preciso trocar pelos da própria conta Cloudflare.
 
 ## Estrutura do repositório
 
@@ -490,6 +601,13 @@ test/                   testes
 ## Testes
 
 `npm test` roda os testes com Vitest. Eles cobrem as partes determinísticas, que são as que não podem errar: a normalização de códigos CID-10 e de termos, a separação entre sal e base de um princípio ativo, a leitura de mg/dia em texto de posologia, o analisador do Anexo I da Portaria 344 (cabeçalho do ato, listas, itens, adendos e tipo de receita), a leitura de apresentações da lista de preços, o leitor de CSV com aspas e quebras de linha dentro do campo, e a ordenação de candidatos por semelhança de nome.
+
+## Sobre esta cópia pública
+
+- **Estado do código:** igual ao da fonte em 24/11/2026 (commit `9519996` da fonte).
+- **O que muda em relação à fonte:** 3 arquivos, em que endereços e identificadores de implantação foram trocados por exemplos. Os outros arquivos de código são idênticos, um a um.
+- **O que não vem:** as notas internas de desenvolvimento e o histórico de commits, que ficam na fonte.
+- **Uso:** público para leitura; todos os direitos reservados. Veja [LICENSE](LICENSE).
 
 ## Autoria
 
